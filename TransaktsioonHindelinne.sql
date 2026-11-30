@@ -111,14 +111,14 @@ EXEC spUpdateAddress;
 CREATE TABLE tblArveldusarve (
     KontoId INT PRIMARY KEY NOT NULL,
     KliendiNr INT,
-    Omanik NVARCHAR(30),
+    Omanik VARCHAR(30),
     Saldo DECIMAL(10,2) CHECK (Saldo >= 0)
 );
 
 CREATE TABLE tblHoiusarve (
     KontoId INT PRIMARY KEY NOT NULL,
     KliendiNr INT,
-    Omanik NVARCHAR(30),
+    Omanik VARCHAR(30),
     Saldo DECIMAL(10,2) CHECK (Saldo >= 0)
 );
 
@@ -207,3 +207,66 @@ WHERE KontoId = 1 AND KliendiNr = 201;
 -- Kontrollime saldosid
 SELECT * FROM tblArveldusarve;
 SELECT * FROM tblHoiusarve;
+
+-- Loome lao tabeli (CHECK-piiranguga, et laoseis ei saaks olla negatiivne)
+CREATE TABLE tblLadu (
+    ToodeId INT PRIMARY KEY NOT NULL,
+    TooteNimi VARCHAR(30),
+    Laoseis INT CHECK (Laoseis >= 0),
+    Hind DECIMAL(10,2)
+);
+
+-- Loome tellimuste tabeli
+CREATE TABLE tblTellimus (
+    TellimusId INT PRIMARY KEY NOT NULL,
+    ToodeId INT,
+    Kogus INT,
+    KliendiEmail VARCHAR(50)
+);
+
+-- Lisame algandmed (3 rida kummassegi tabelisse)
+INSERT INTO tblLadu VALUES (1, 'Nutitelefon', 10, 500.00);
+INSERT INTO tblLadu VALUES (2, 'Sülearvuti', 5, 1200.00);
+INSERT INTO tblLadu VALUES (3, 'Kõrvaklapid', 20, 80.00);
+
+INSERT INTO tblTellimus VALUES (1, 1, 1, 'mari@mail.ee');
+INSERT INTO tblTellimus VALUES (2, 2, 1, 'tiit@mail.ee');
+INSERT INTO tblTellimus VALUES (3, 3, 2, 'katrin@mail.ee');
+
+SELECT * FROM tblLadu;
+SELECT * FROM tblTellimus;
+
+CREATE PROCEDURE spTeeTellimus
+    @ToodeId INT,
+    @TellitudKogus INT,
+    @TellimusId INT,
+    @Email VARCHAR(50)
+AS
+BEGIN
+    BEGIN TRY
+        BEGIN TRANSACTION
+            -- 1. Vähendame laoseisu laos
+            UPDATE tblLadu 
+            SET Laoseis = Laoseis - @TellitudKogus 
+            WHERE ToodeId = @ToodeId;
+
+            -- 2. Lisame uue tellimuse tabelisse
+            INSERT INTO tblTellimus (TellimusId, ToodeId, Kogus, KliendiEmail)
+            VALUES (@TellimusId, @ToodeId, @TellitudKogus, @Email);
+
+        COMMIT TRANSACTION
+        PRINT 'Tellimus edukalt vormistatud ja tehing kinnitatud (Committed)!';
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION
+        PRINT 'Viga! Tehing tühistati (Rolled Back):';
+        PRINT ERROR_MESSAGE(); -- Kuvab süsteemse veateate
+    END CATCH
+END;
+GO
+
+EXEC spTeeTellimus @ToodeId = 2, @TellitudKogus = 50, @TellimusId = 5, @Email = 'ants@mail.ee';
+
+-- Kontrollime tulemust: andmed EI MUUTU (ROLLBACK pöras muudatused tagasi)
+SELECT * FROM tblLadu;
+SELECT * FROM tblTellimus;
