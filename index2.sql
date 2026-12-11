@@ -46,10 +46,6 @@ DROP INDEX PK_DimEmployee_EmployeeKey ON dbo.DimEmployee;
 
 EXECUTE sp_helpindex 'dbo.DimEmployee';
 
-DROP INDEX PK_DimEmployee_EmployeeKey ON dbo.DimEmployee;
-
-EXECUTE sp_helpindex 'dbo.ProspectiveBuyer';
-
 ALTER TABLE dbo.ProspectiveBuyer
 DROP CONSTRAINT PK_ProspectiveBuyer_ProspectiveBuyerKey;
 
